@@ -1,0 +1,180 @@
+#!/usr/bin/env python3
+"""Operator entry point for handing one existing Issue to a managed Host."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import re
+import stat
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+from urllib.parse import urlsplit
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(ROOT / "skills/goal-coordinator/scripts"))
+
+from goal_coordinator import gate_status, host_identity, portfolio_gate, runtime_admission, vendor_approval
+from goal_coordinator.gh import CliGitHub, GitHubError
+from goal_coordinator.host_api import HostError, PanelHost
+from goal_coordinator.host_state import HostStateError, parse_settings_view, parse_state_view
+from goal_coordinator.util import sha256_text
+
+REPO_PATTERN = r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+"
+MAX_APPROVAL_AGE = 900
+
+
+def project_repository(project_id: str) -> str:
+    project = portfolio_gate.read_project(project_id=project_id, root=ROOT)
+    states = project.get("states") or {}
+    if states.get("portfolio_valid") is not True or states.get("portfolio") != "ACTIVE":
+        raise ValueError(f"{project_id} must be ACTIVE in Project Control")
+    if states.get("repo_relay_sync") in {"REQUIRED", "STALE"}:
+        raise ValueError(f"{project_id} has an unfinished Repo Relay transfer")
+    raw = str(project.get("canonical_repository") or "").strip().rstrip("/")
+    repository = raw.removeprefix("https://github.com/").removesuffix(".git")
+    if not re.fullmatch(REPO_PATTERN, repository):
+        raise ValueError(f"{project_id} has no canonical GitHub repository")
+    return repository
+
+
+def managed_host(panel: PanelHost, repository: str) -> tuple[dict, Path]:
+    measured = runtime_admission.require(panel_url=panel.base_url)
+    identity = measured["host"]
+    profile = identity.get("claimedProfile")
+    domain = Path(os.environ.get("DSH_WRITE_GATE_DOMAIN", ""))
+    if (not identity.get("engaged") or not re.fullmatch(r"[A-Za-z0-9_-]+", profile or "")
+            or not domain.is_absolute() or domain.resolve() != domain):
+        raise ValueError("select a managed Host and its absolute DSH_WRITE_GATE_DOMAIN")
+    directory = domain.lstat()
+    if not stat.S_ISDIR(directory.st_mode) or directory.st_uid != os.getuid() or directory.st_mode & 0o077:
+        raise ValueError("the configured Gate directory must be private and owned by the operator")
+    record = json.loads((domain / f"managed-host-{profile}.json").read_text(encoding="utf-8"))
+    if (not isinstance(record, dict) or record.get("pid") != identity["pid"]
+            or record.get("startedAt") != identity["startedAt"]
+            or str(record.get("repository")).casefold() != repository.casefold()
+            or record.get("gateScript") != str(gate_status.gate_script().resolve())
+            or record.get("localOperatorOnly") is not True):
+        raise ValueError("the panel does not belong to the checked Local Operator launch for this repository")
+    gate = gate_status.facts(domain)
+    if gate_status.state_of(gate) != gate_status.IDLE:
+        raise ValueError(f"the write Gate is {gate_status.state_of(gate)}")
+    return identity, domain
+
+
+def submit(project_id: str, number: int, panel: PanelHost, private_key: Path) -> dict | None:
+    repository = project_repository(project_id)
+    issue = CliGitHub(repository).issue(number)
+    expected_url = f"https://github.com/{repository}/issues/{number}"
+    if (not issue or issue.get("number") != number or issue.get("state") != "OPEN"
+            or str(issue.get("url")).casefold() != expected_url.casefold()):
+        raise ValueError(f"expected an open Issue at {expected_url}")
+
+    print(json.dumps({"repository": repository, "issue": number, "title": issue["title"],
+                      "body": issue["body"]}, ensure_ascii=False, indent=2), file=sys.stderr)
+    print(f"允许针对该 Issue 执行并提交 PR？输入 #{number} 确认：", end="", file=sys.stderr, flush=True)
+    if sys.stdin.readline().strip() != f"#{number}":
+        return None
+
+    # Check live admission after the operator takes their time reviewing the Issue.
+    if project_repository(project_id) != repository:
+        raise ValueError("the project's canonical repository changed during review")
+    identity, domain = managed_host(panel, repository)
+    state = panel.get_state()
+    setup = state.get("setup") or {}
+    accounts = setup.get("accounts") or {}
+    deployed_repository = accounts.get("repository")
+    if (not isinstance(deployed_repository, str) or not re.fullmatch(REPO_PATTERN, deployed_repository)
+            or deployed_repository.casefold() != repository.casefold()):
+        raise ValueError("the Host is not configured for the selected repository")
+    if (not accounts.get("agent") or issue["author"].casefold() != accounts["agent"].casefold()):
+        raise ValueError("the Issue must be authored by the Host's configured GitHub Agent account")
+    sources, blocks, _, _ = parse_settings_view(panel.get_settings())
+    source = sources.get("local-operator")
+    if (parse_state_view(state) or source is None or not source.enabled
+            or source.config.get("allowedIssue") is not None
+            or type(blocks["executor"].get("maxWorkers")) is not int
+            or blocks["executor"]["maxWorkers"] != 1):
+        raise ValueError("the Host must be unpaused, use one Worker and have a dedicated Local Operator source")
+    config = source.config
+    operator, public_key = config.get("operator"), config.get("publicKey")
+    spool = Path(config.get("spoolDir") or "")
+    if not operator or not public_key or not spool.is_absolute() or spool.resolve() != spool:
+        raise ValueError("the Local Operator identity, public key or approval directory is missing")
+    spool_info = spool.lstat()
+    if not stat.S_ISDIR(spool_info.st_mode) or spool_info.st_uid != os.getuid() or spool_info.st_mode & 0o077:
+        raise ValueError("the approval directory must be private and owned by the operator")
+
+    state_dir = (setup.get("machine") or {}).get("stateDir")
+    if not isinstance(state_dir, str) or not Path(state_dir).is_absolute():
+        raise ValueError("the Host did not report its state directory")
+    key = private_key.expanduser().resolve(strict=True)
+    if any(key.is_relative_to(folder) for folder in (ROOT, domain, spool, Path(state_dir).resolve())):
+        raise ValueError("keep the signing key outside the control checkout and Host runtime")
+    if not key.is_file() or key.stat().st_mode & 0o077:
+        raise ValueError("the signing key must be a private file")
+    ttl = min(MAX_APPROVAL_AGE, config.get("maxAuthorizationAgeSeconds", MAX_APPROVAL_AGE))
+    port = urlsplit(panel.base_url).port
+    with tempfile.TemporaryDirectory(prefix=".approval-", dir=spool) as temporary:
+        # The native CLI reads the live Issue again. Refuse to publish a signature
+        # over any revision different from the one shown at confirmation.
+        signed = vendor_approval.authorize_via_cli(
+            spool_dir=temporary, private_key_path=key, repository=deployed_repository,
+            issue=number, operator=operator, ttl_seconds=ttl,
+        )
+        approval = signed["record"]
+        if (approval["issueTitleSha256"] != sha256_text(issue["title"])
+                or approval["issueBodySha256"] != sha256_text(issue["body"])):
+            raise ValueError("the Issue changed during approval; review the new revision")
+        error = vendor_approval.verify(
+            approval, public_key_text=public_key, repository=deployed_repository,
+            operator=operator, max_age_seconds=ttl,
+        )
+        if error:
+            raise ValueError(f"the configured Host would reject the approval ({error})")
+        if host_identity.port_owner(port)["pids"] != [identity["pid"]]:
+            raise ValueError("the Host changed during approval")
+        # Publish the completed file atomically. Host consumption can start
+        # immediately and is never inferred from the file remaining in the spool.
+        signed_file = Path(signed["path"])
+        signed_file.replace(spool / signed_file.name)
+    return {"status": "submitted", "approval_id": approval["id"], "issue": expected_url,
+            "expires_at": approval["expiresAt"], "profile": identity["claimedProfile"]}
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("project", help="Project Control ID")
+    parser.add_argument("issue", type=int, help="existing open GitHub Issue number")
+    parser.add_argument("--panel-url", required=True, help="http://127.0.0.1:<port>/orchestrator/api")
+    parser.add_argument("--private-key", required=True, type=Path, help="operator-only Ed25519 private key")
+    args = parser.parse_args()
+    if args.issue <= 0 or not re.fullmatch(r"http://127\.0\.0\.1:[1-9][0-9]{0,4}/orchestrator/api/?", args.panel_url):
+        parser.error("provide a positive Issue number and the loopback Host API URL")
+    try:
+        urlsplit(args.panel_url).port
+    except ValueError as error:
+        parser.error(str(error))
+    if not sys.stdin.isatty():
+        parser.error("run from the operator's terminal to review and confirm the Issue")
+    try:
+        result = submit(args.project, args.issue, PanelHost(args.panel_url), args.private_key)
+    except (ValueError, TypeError, KeyError, OSError, subprocess.SubprocessError, GitHubError, HostError,
+            HostStateError, portfolio_gate.PortfolioError, host_identity.HostIdentityError,
+            gate_status.GateStatusError, runtime_admission.RuntimeAdmissionError,
+            vendor_approval.VendorApprovalError) as error:
+        print(f"未确认投递结果。{error}", file=sys.stderr)
+        return 1
+    if result is None:
+        print("已取消。", file=sys.stderr)
+        return 1
+    print(json.dumps(result, indent=2))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

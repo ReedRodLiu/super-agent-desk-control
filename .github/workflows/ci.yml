@@ -1,0 +1,51 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions: {}
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the control plane
+        uses: actions/checkout@v4
+
+      # The Vendor-contract tests pin the engine by content hash, so CI runs against
+      # the real engine checkout, not a stub: check it out BESIDE the control plane
+      # (the released layout) and build it so lib/ exists.
+      - name: Check out the engine
+        uses: actions/checkout@v4
+        with:
+          repository: ReedRodLiu/super-agent-desk
+          path: super-agent-desk
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Build the engine
+        run: |
+          cd super-agent-desk
+          pnpm install --frozen-lockfile
+          pnpm build
+
+      - name: Install Python test dependencies
+        run: python3 -m pip install --upgrade pytest cryptography
+
+      - name: Control-plane audit
+        run: python3 scripts/audit-control-plane.py --root .
+
+      - name: Run Python tests
+        run: python3 -m pytest skills -q

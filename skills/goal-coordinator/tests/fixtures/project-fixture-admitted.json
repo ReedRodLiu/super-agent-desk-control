@@ -1,0 +1,18 @@
+{
+  "project_id": "example-pilot-b",
+  "project_record": "skills/goal-coordinator/tests/fixtures/project-fixture-admitted.json",
+  "canonical_repository": "example-org/example-pilot-b",
+  "states": {"portfolio": "ACTIVE", "portfolio_valid": true},
+  "verification": {"status": "CURRENT", "findings": []},
+  "workspace": {"access": "ACCESSIBLE"},
+  "current": "M4-C1 isolated fixture admission (labeled). Not the real Pilot, not a Portfolio record.",
+  "planning_fixture": true,
+  "planning_admission": {
+    "allowed": true,
+    "action": "read",
+    "repository": "example-org/example-pilot-b",
+    "level": 0,
+    "source": "M4-C1 FIXTURE ADMISSION ONLY — a labelled synthetic record, not a Portfolio observation and not a real Level-0 admission. Real Level-0 admission: NOT YET VERIFIED FOR M4-C1."
+  },
+  "note": "Used only by the isolated E2E tests. The real example-org/example-pilot-b stays WAITING, paused=true, READ_ONLY, Local Operator disabled; this file grants no write and creates no Issue/PR/Ticket."
+}

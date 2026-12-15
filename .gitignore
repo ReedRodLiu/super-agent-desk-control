@@ -1,0 +1,23 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.venv/
+venv/
+
+# Local runtime state and evidence (never commit)
+tmp/
+*.log
+evidence/
+*.local.*
+
+# Keys and secrets (operator keys live outside the repository — never commit)
+.env
+*.private.pem
+*private-key*
+secrets.*
+
+# OS noise
+.DS_Store
+Thumbs.db

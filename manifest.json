@@ -1,0 +1,14 @@
+{
+  "name": "super-agent-desk-control",
+  "version": "0.1.0",
+  "description": "Control plane for Super Agent Desk: background agent work, issue dispatch, lease gating, and portfolio supervision.",
+  "engine": {
+    "name": "super-agent-desk",
+    "repository": "https://github.com/ReedRodLiu/super-agent-desk",
+    "pinned_version": "0.1.0",
+    "install_sources": {
+      "github": "github:ReedRodLiu/super-agent-desk",
+      "npm": "super-agent-desk"
+    }
+  }
+}

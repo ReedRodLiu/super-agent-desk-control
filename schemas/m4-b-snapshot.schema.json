@@ -1,0 +1,258 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/ReedRodLiu/super-agent-desk-control/schemas/m4-b-snapshot.schema.json",
+  "title": "M4-B read-only multi-repository snapshot",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "generated_at",
+    "goal",
+    "scope",
+    "repositories",
+    "errors",
+    "ok",
+    "simulated",
+    "writes_performed"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "0.1.0"
+    },
+    "generated_at": {
+      "type": "string",
+      "minLength": 1
+    },
+    "goal": {
+      "type": "string"
+    },
+    "scope": {
+      "type": "object"
+    },
+    "repositories": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": {
+        "type": "object",
+        "additionalProperties": true,
+        "required": [
+          "schema_version",
+          "project",
+          "repository",
+          "identity",
+          "current",
+          "relay",
+          "facts",
+          "blocked",
+          "uncertain",
+          "questions",
+          "admission",
+          "ok"
+        ],
+        "properties": {
+          "schema_version": {
+            "const": "0.1.0"
+          },
+          "project": {
+            "type": "object",
+            "required": [
+              "id",
+              "source",
+              "formal_portfolio"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "source": {
+                "enum": [
+                  "portfolio",
+                  "pilot-fixture"
+                ]
+              },
+              "formal_portfolio": {
+                "type": "boolean"
+              }
+            }
+          },
+          "repository": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$"
+          },
+          "identity": {
+            "type": "object",
+            "required": [
+              "project_id",
+              "repository",
+              "remote_head",
+              "head_match",
+              "branch_match"
+            ],
+            "properties": {
+              "project_id": {
+                "type": "string"
+              },
+              "repository": {
+                "type": "string"
+              },
+              "remote_head": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "portfolio_recorded_head": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "head_match": {
+                "type": "boolean"
+              },
+              "branch_match": {
+                "type": "boolean"
+              }
+            }
+          },
+          "current": {
+            "type": "object"
+          },
+          "relay": {
+            "type": "object"
+          },
+          "facts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "statement",
+                "source"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "statement": {
+                  "type": "string"
+                },
+                "source": {
+                  "type": "object",
+                  "required": [
+                    "kind"
+                  ],
+                  "properties": {
+                    "kind": {
+                      "type": "string"
+                    },
+                    "path": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "ref": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "sha256": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "repository": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "blocked": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "code",
+                "detail"
+              ]
+            }
+          },
+          "uncertain": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "code",
+                "detail"
+              ]
+            }
+          },
+          "questions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "admission": {
+            "type": "object",
+            "required": [
+              "mode",
+              "read",
+              "dispatch",
+              "writes_authorized"
+            ],
+            "properties": {
+              "mode": {
+                "const": "READ_ONLY"
+              },
+              "read": {
+                "type": "object",
+                "required": [
+                  "allowed",
+                  "reasons"
+                ]
+              },
+              "dispatch": {
+                "type": "object",
+                "required": [
+                  "allowed",
+                  "reasons"
+                ]
+              },
+              "writes_authorized": {
+                "type": "boolean"
+              }
+            }
+          },
+          "injection_flags": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "errors": {
+      "type": "array"
+    },
+    "ok": {
+      "type": "boolean"
+    },
+    "simulated": {
+      "const": false
+    },
+    "writes_performed": {
+      "const": false
+    }
+  }
+}

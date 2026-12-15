@@ -1,0 +1,522 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/ReedRodLiu/super-agent-desk-control/schemas/portfolio-snapshot.schema.json",
+  "title": "Project Control portfolio snapshot v0.1",
+  "description": "Read-only, evidence-backed portfolio snapshot. It separates Portfolio state, Inventory discovery, Repo Relay sync, GitHub Issue state, and DSH Ticket state.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "generated_at",
+    "environment",
+    "control",
+    "projects",
+    "summary",
+    "notes"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "0.1.0"
+    },
+    "generated_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "environment": {
+      "$ref": "#/$defs/environment"
+    },
+    "control": {
+      "$ref": "#/$defs/control"
+    },
+    "projects": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/project"
+      }
+    },
+    "summary": {
+      "$ref": "#/$defs/summary"
+    },
+    "notes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "$defs": {
+    "environment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "host_role",
+        "timezone"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "host_role": {
+          "type": "string"
+        },
+        "timezone": {
+          "type": "string"
+        }
+      }
+    },
+    "control": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "repository",
+        "path",
+        "branch",
+        "head",
+        "worktree"
+      ],
+      "properties": {
+        "repository": {
+          "type": "string"
+        },
+        "path": {
+          "type": "string"
+        },
+        "branch": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "head": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "worktree": {
+          "type": "string"
+        }
+      }
+    },
+    "states": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "portfolio",
+        "portfolio_valid",
+        "inventory",
+        "repo_relay_sync",
+        "github_issue",
+        "dsh_ticket"
+      ],
+      "properties": {
+        "portfolio": {
+          "type": "string",
+          "description": "Raw Portfolio State from PROJECTS.md. Valid values are the six Portfolio states; portfolio_valid says whether it is one of them."
+        },
+        "portfolio_valid": {
+          "type": "boolean"
+        },
+        "inventory": {
+          "type": "string",
+          "description": "Inventory discovery value, such as UNTRIAGED. It is not a Portfolio State."
+        },
+        "repo_relay_sync": {
+          "type": "string",
+          "description": "The Sync field from the business repository CURRENT.md, or UNKNOWN."
+        },
+        "github_issue": {
+          "type": "string",
+          "description": "GitHub Issue/PR state. M1 does not query it and records UNKNOWN."
+        },
+        "dsh_ticket": {
+          "type": "string",
+          "description": "DSH Ticket state. M1 does not query it and records UNKNOWN."
+        }
+      }
+    },
+    "workspace": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "access",
+        "branch",
+        "head",
+        "worktree",
+        "changes",
+        "recorded_head",
+        "recorded_branch"
+      ],
+      "properties": {
+        "path": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "access": {
+          "type": "string",
+          "enum": [
+            "ACCESSIBLE",
+            "NOT_ACCESSIBLE",
+            "UNKNOWN"
+          ]
+        },
+        "branch": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "head": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "worktree": {
+          "type": "string"
+        },
+        "changes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "recorded_head": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "recorded_branch": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "current": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "path",
+        "state",
+        "state_known",
+        "base_commit",
+        "resume",
+        "sync",
+        "sync_valid"
+      ],
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": [
+            "present",
+            "missing",
+            "error",
+            "UNKNOWN"
+          ]
+        },
+        "path": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "state": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "state_known": {
+          "type": "boolean"
+        },
+        "base_commit": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "resume": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "sync": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "sync_valid": {
+          "type": "boolean"
+        }
+      }
+    },
+    "evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source",
+        "kind"
+      ],
+      "properties": {
+        "source": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "path": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "value": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "finding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "code",
+        "severity",
+        "message"
+      ],
+      "properties": {
+        "code": {
+          "type": "string"
+        },
+        "severity": {
+          "type": "string",
+          "enum": [
+            "info",
+            "warning",
+            "blocking"
+          ]
+        },
+        "message": {
+          "type": "string"
+        },
+        "path": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "verification": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "checked_at",
+        "evidence",
+        "findings"
+      ],
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": [
+            "VERIFIED",
+            "STALE",
+            "CONFLICT",
+            "UNKNOWN",
+            "NOT_ACCESSIBLE"
+          ]
+        },
+        "checked_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/evidence"
+          }
+        },
+        "findings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/finding"
+          }
+        }
+      }
+    },
+    "dispatch": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "allowed",
+        "mode",
+        "reason"
+      ],
+      "properties": {
+        "allowed": {
+          "type": "boolean"
+        },
+        "mode": {
+          "const": "LEVEL_0_READ_ONLY"
+        },
+        "reason": {
+          "type": "string"
+        }
+      }
+    },
+    "project": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "project_id",
+        "canonical_repository",
+        "project_record",
+        "environment",
+        "states",
+        "portfolio",
+        "workspace",
+        "current",
+        "verification",
+        "dispatch"
+      ],
+      "properties": {
+        "project_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "canonical_repository": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "project_record": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "environment": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id",
+            "workspace_path",
+            "access",
+            "other_environment"
+          ],
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "workspace_path": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "access": {
+              "type": "string",
+              "enum": [
+                "ACCESSIBLE",
+                "NOT_ACCESSIBLE",
+                "UNKNOWN"
+              ]
+            },
+            "other_environment": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        },
+        "states": {
+          "$ref": "#/$defs/states"
+        },
+        "portfolio": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "environment",
+            "current",
+            "resume",
+            "notes"
+          ],
+          "properties": {
+            "environment": {
+              "type": "string"
+            },
+            "current": {
+              "type": "string"
+            },
+            "resume": {
+              "type": "string"
+            },
+            "notes": {
+              "type": "string"
+            }
+          }
+        },
+        "workspace": {
+          "$ref": "#/$defs/workspace"
+        },
+        "current": {
+          "$ref": "#/$defs/current"
+        },
+        "verification": {
+          "$ref": "#/$defs/verification"
+        },
+        "dispatch": {
+          "$ref": "#/$defs/dispatch"
+        }
+      }
+    },
+    "summary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "project_count",
+        "portfolio_state_counts",
+        "verification_counts",
+        "dispatch_allowed"
+      ],
+      "properties": {
+        "project_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "portfolio_state_counts": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "verification_counts": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "dispatch_allowed": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    }
+  }
+}

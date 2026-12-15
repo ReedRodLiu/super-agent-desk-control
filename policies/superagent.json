@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "level": 0,
+  "description": "M1 read-only policy. Level 0 allows reading and reporting only; it never authorizes a branch, Issue, PR, merge, memory write, or Worker launch.",
+  "allowed_repositories": [
+    "https://github.com/ReedRodLiu/super-agent-desk-control"
+  ],
+  "actions": {
+    "read": "allow",
+    "write": "deny",
+    "pr": "deny",
+    "merge": "deny",
+    "memory_write": "deny"
+  },
+  "deny_reason": "LEVEL_0_READ_ONLY",
+  "future_checks": [
+    "open environment transfer",
+    "valid Resume pointer",
+    "duplicate canonical Issue / DSH Ticket",
+    "explicit approval scope for implementation, PR, or merge",
+    "repository external-AI access policy"
+  ]
+}

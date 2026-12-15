@@ -1,0 +1,14 @@
+{
+  "expiresAt": "2026-11-16T12:28:35.133Z",
+  "id": "d72da0fc-84fb-455f-af67-e4c03e489ee5",
+  "issue": 3,
+  "issueBodySha256": "db54ec08470fa34f040804536bd27e911b8bef531d66cf802c3ea5b47763dc4e",
+  "issueTitleSha256": "028295e9b10b0037f0aafc9de341fdc454ddbf66fb644e4d85d759fe0c7805a1",
+  "issueUrl": "https://github.com/example-org/example-pilot-b/issues/3",
+  "issuedAt": "2026-11-16T12:13:35.133Z",
+  "nonce": "XDALgY0b_SGgOcu32Wtoe6wZpGkixova",
+  "operator": "operator-b",
+  "repository": "example-org/example-pilot-b",
+  "signature": "j0iYCPMpjSuuox3GL4VIVfnCiVEUdQ_ayrrpXH8u5Zrbd_vGapofDIoYfJYFrb3Uh0abHjUAcQJnJvvR4EflAw==",
+  "version": 1
+}

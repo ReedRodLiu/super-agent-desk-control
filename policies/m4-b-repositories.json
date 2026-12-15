@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "level": 0,
+  "mode": "READ_ONLY",
+  "description": "M4-B read-only multi-repo coordination scope. Explicitly authorized by the M4-B brief; this policy never authorizes Git writes, GitHub writes, Worker execution, merge, or memory writes.",
+  "authorization": {
+    "reference": "M4-B brief, 2026-11-05: two whitelisted repositories, read-only",
+    "read_scope": "EXACTLY_THE_TWO_ENTRIES_BELOW",
+    "write_scope": "NONE",
+    "human_approval_required_for": [
+      "GitHub Issue or PR creation",
+      "DSH Ticket or write Worker execution",
+      "merge or push",
+      "adding a third repository",
+      "expanding a task across repositories"
+    ]
+  },
+  "actions": {
+    "read": "allow",
+    "write": "deny",
+    "pr": "deny",
+    "merge": "deny",
+    "memory_write": "deny"
+  },
+  "entries": [
+    {
+      "project_id": "example-pilot",
+      "repository": "example-org/example-pilot",
+      "portfolio_source": "pilot-fixture",
+      "source_read": "FULL",
+      "sensitivity": "SYNTHETIC",
+      "purpose": "Primary read-only coordination pilot. Synthetic content only; no real business data or credentials."
+    },
+    {
+      "project_id": "example-business-app",
+      "repository": "example-org/example-business-app",
+      "portfolio_source": "portfolio",
+      "source_read": "METADATA_ONLY",
+      "sensitivity": "BUSINESS_PRIVATE",
+      "purpose": "Second real read-only target: GitHub metadata, Issues, PRs and repository docs at the remote baseline. No local dirty source and no business document bodies in evidence."
+    }
+  ]
+}

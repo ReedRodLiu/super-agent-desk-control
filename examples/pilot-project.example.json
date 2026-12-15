@@ -1,0 +1,22 @@
+{
+  "project_id": "example-pilot",
+  "project_record": "projects/example-pilot.md",
+  "canonical_repository": "https://github.com/example-org/example-pilot",
+  "states": {
+    "portfolio": "ACTIVE",
+    "portfolio_valid": true
+  },
+  "verification": {
+    "status": "EXAMPLE_ONLY",
+    "notes": "Read-only example fixture for the public control plane; replace with a real project fixture before use."
+  },
+  "workspace": {
+    "access": "READ_ONLY",
+    "path": "/home/developer/super-agent/workspaces/example-pilot"
+  },
+  "current": {
+    "state": "ACTIVE",
+    "branch": "main",
+    "head": "a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0"
+  }
+}

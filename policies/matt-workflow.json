@@ -1,0 +1,54 @@
+{
+  "version": 1,
+  "level": 0,
+  "mode": "A",
+  "description": "DSH schedules; Matt Pocock's engineering workflow defines the method. Mode B (implement-spec internal scheduling) is not approved.",
+  "upstream": {
+    "repository": "https://github.com/mattpocock/skills",
+    "audited_commit": "4ae2317ddb22b046e26455e4f9c9b3aaaf62212d",
+    "local_skill_count": 39,
+    "exact_skill_count": 38,
+    "mismatch": [
+      "software-factory"
+    ]
+  },
+  "human_only_skills": [
+    "ask-matt",
+    "grill-with-docs",
+    "wayfinder",
+    "to-spec",
+    "to-tickets",
+    "implement",
+    "implement-spec",
+    "handoff",
+    "retro"
+  ],
+  "bridge_steps": [
+    "bridge.intake",
+    "bridge.spec-draft",
+    "bridge.ticket-draft",
+    "bridge.verify",
+    "bridge.review-prep"
+  ],
+  "forbidden": [
+    "mode_b",
+    "spoof_user_invocation",
+    "publish_spec_without_approval",
+    "publish_tickets_without_approval",
+    "invoke_user_only_skill_as_model",
+    "git_push",
+    "pr_create",
+    "merge",
+    "memory_write"
+  ],
+  "human_checkpoint_skills": [
+    "ask-matt",
+    "grill-with-docs",
+    "wayfinder",
+    "to-spec",
+    "to-tickets",
+    "implement",
+    "code-review",
+    "retro"
+  ]
+}

@@ -1,0 +1,5 @@
+#!/bin/sh
+# Thin entry point for the minimal Matt workflow bridge.
+set -eu
+SKILL_DIR=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd -P)
+exec python3 "$SKILL_DIR/scripts/matt_bridge.py" "$@"

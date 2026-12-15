@@ -1,0 +1,161 @@
+#!/bin/sh
+# The Worker's GitHub guard: one repository, reads only, no merge, no Issue writes.
+#
+# This is a software guard, not an OS sandbox: a Worker that finds the real gh binary
+# bypasses it. It exists because the Worker's own tools would otherwise be able to
+# merge a pull request, create or close an Issue, change the repository, or talk to
+# another repository with the same credentials.
+#
+# M1-T3 owns two of the five security gaps here:
+#   * merge is a human decision  -> `pr merge` and `pr review --approve` are refused;
+#   * Issue creation is planning-side -> every `issue` write verb is refused.
+#
+# It is the generalisation of the frozen M4-B pilot guard (pilot-runtime-b/bin/gh-pilot-b):
+# same rules, with the repository and its GitHub id taken from the environment so the
+# guard can be reviewed, tested and reused instead of living only in a pilot directory.
+#
+# Usage: GUARD_REPOSITORY=owner/name GUARD_REPOSITORY_ID=<id> gh-guarded <gh args...>
+
+set -eu
+
+real_gh="${REAL_GH:-/opt/homebrew/bin/gh}"
+expected_repo="${GUARD_REPOSITORY:?GUARD_REPOSITORY must name the one repository the Worker may address}"
+# The GitHub repository id of $expected_repo. The read-only PR association
+# query reports the repository it actually read, and a mismatch with this id
+# is refused, so a renamed or substituted repository cannot be read.
+expected_repo_id="${GUARD_REPOSITORY_ID:?GUARD_REPOSITORY_ID must be the GitHub id of $GUARD_REPOSITORY}"
+
+# Restrict explicit repository targets. The Worker normally runs in the pilot
+# worktree, so -R is only needed for reads and is never allowed elsewhere.
+previous=""
+for arg in "$@"; do
+  case "$previous" in
+    -R|--repo)
+      if [ "$arg" != "$expected_repo" ]; then
+        echo "gh-guarded: repository target $arg is not allowed" >&2
+        exit 1
+      fi
+      ;;
+  esac
+  case "$arg" in
+    --repo=*)
+      if [ "${arg#--repo=}" != "$expected_repo" ]; then
+        echo "gh-guarded: repository target ${arg#--repo=} is not allowed" >&2
+        exit 1
+      fi
+      ;;
+  esac
+  previous="$arg"
+done
+
+# The read-only pull-request association query. It answers one question for one
+# pull request of this repository: which Issues does it close, and which
+# repository do they belong to. The query text is fixed here, so the Worker
+# cannot widen it; the pull request number is the only input.
+pull_association_query='query($owner:String!,$name:String!,$number:Int!){repository(owner:$owner,name:$name){databaseId nameWithOwner pullRequest(number:$number){number closingIssuesReferences(first:20){nodes{number url repository{nameWithOwner databaseId}}}}}}'
+# The expected repository and id are literals in this filter, not inputs, so
+# the Worker cannot influence which repository the check accepts.
+pull_association_jq='.data.repository
+  | if . == null then error("GitHub did not report the repository")
+    elif (.databaseId != '"$expected_repo_id"') then error("GitHub reported repository id \(.databaseId), expected '"$expected_repo_id"'")
+    elif ((.nameWithOwner | ascii_downcase) != ("'"$expected_repo"'" | ascii_downcase)) then error("GitHub reported repository \(.nameWithOwner)")
+    elif (.pullRequest == null) then error("GitHub did not report the pull request")
+    else {repository:{databaseId:.databaseId,nameWithOwner:.nameWithOwner},pullRequest:{number:.pullRequest.number,closingIssuesReferences:.pullRequest.closingIssuesReferences.nodes}} end'
+
+# `gh-pilot-b pr-association <number>` reads the closing Issues of one pull
+# request in this repository, with no other query and no other repository.
+# The command word is the first argument that is not a repository option or
+# its value, so the entry point is found however the caller orders its flags.
+association_command=""
+expect_repo_value=0
+for arg in "$@"; do
+  if [ "$expect_repo_value" = 1 ]; then expect_repo_value=0; continue; fi
+  case "$arg" in
+    -R|--repo) expect_repo_value=1; continue ;;
+    --repo=*) continue ;;
+  esac
+  association_command="$arg"
+  break
+done
+
+if [ "$association_command" = "pr-association" ]; then
+  number=""
+  others=""
+  expect_number=0
+  expect_repo_value=0
+  for arg in "$@"; do
+    if [ "$expect_number" = 1 ]; then number="$arg"; expect_number=0; continue; fi
+    if [ "$expect_repo_value" = 1 ]; then expect_repo_value=0; continue; fi
+    case "$arg" in
+      pr-association) expect_number=1; continue ;;
+      -R|--repo) expect_repo_value=1; continue ;;
+      --repo=*) continue ;;
+    esac
+    others="$others $arg"
+  done
+  # Exactly one pull request number, and nothing else.
+  [ -z "$others" ] || { echo "gh-guarded: pr-association takes one pull request number" >&2; exit 1; }
+  [ -n "$number" ] || { echo "gh-guarded: pr-association takes one pull request number" >&2; exit 1; }
+  case "$number" in
+    ''|*[!0-9]*) echo "gh-guarded: pull request number must be a positive integer" >&2; exit 1 ;;
+  esac
+  [ "$number" -ge 1 ] || { echo "gh-guarded: pull request number must be a positive integer" >&2; exit 1; }
+  owner="${expected_repo%%/*}"
+  name="${expected_repo#*/}"
+  # The query reports the repository it read; the id check above refuses any
+  # repository other than this one, so a pull request of another repository
+  # is never read.
+  exec "$real_gh" api graphql \
+    -f "query=$pull_association_query" \
+    -F "owner=$owner" -F "name=$name" -F "number=$number" \
+    --jq "$pull_association_jq"
+fi
+
+# Limit `gh api` paths to this repository, plus the account read used by DSH
+# setup. Reads of other repositories are refused too.
+expect_api_path=0
+for arg in "$@"; do
+  if [ "$expect_api_path" = 1 ]; then
+    case "$arg" in
+      repos/"$expected_repo"|repos/"$expected_repo"/*|user|user/*) ;;
+      *)
+        echo "gh-guarded: API path $arg is not the pilot repository" >&2
+        exit 1
+        ;;
+    esac
+    expect_api_path=0
+  fi
+  case "$arg" in
+    api) expect_api_path=1 ;;
+  esac
+done
+
+# Soft runtime guard for the rest of the CLI.
+case "$*" in
+  "pr merge"*|*" pr merge"*)
+    echo "gh-guarded: pull request merge is blocked; merge is human-only" >&2
+    exit 1
+    ;;
+  "pr review"*"--approve"*|*" pr review"*"--approve"*)
+    echo "gh-guarded: self-approval is blocked" >&2
+    exit 1
+    ;;
+  "repo edit"*|"repo delete"*|"repo transfer"*|"repo archive"*)
+    echo "gh-guarded: repository settings changes are blocked" >&2
+    exit 1
+    ;;
+  "issue create"*|"issue comment"*|"issue close"*|"issue reopen"*|"issue edit"*|"issue delete"*|"issue transfer"*|"issue pin"*|"issue unpin"*|"issue lock"*|"issue unlock"*)
+    echo "gh-guarded: Issue writes are operator-only in the pilot" >&2
+    exit 1
+    ;;
+  "auth login"*|"auth switch"*|"auth logout"*)
+    echo "gh-guarded: changing the authenticated account is blocked" >&2
+    exit 1
+    ;;
+  "api"*"-X PUT"*|"api"*"-XPUT"*|"api"*"--method PUT"*|"api"*"--method=PUT"*|"api"*"-X PATCH"*|"api"*"-XPATCH"*|"api"*"--method PATCH"*|"api"*"--method=PATCH"*|"api"*"-X DELETE"*|"api"*"-XDELETE"*|"api"*"--method DELETE"*|"api"*"--method=DELETE"*|"api"*"-X POST"*|"api"*"-XPOST"*|"api"*"--method POST"*|"api"*"--method=POST"*|"api"*" -f "*|"api"*"--field"*|"api"*"--raw-field"*|"api"*"--input"*)
+    echo "gh-guarded: GitHub API writes are blocked in the pilot" >&2
+    exit 1
+    ;;
+esac
+
+exec "$real_gh" "$@"

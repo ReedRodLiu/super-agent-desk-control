@@ -1,0 +1,11 @@
+{
+  "project_id": "example-pilot-b",
+  "project_record": "skills/goal-coordinator/tests/fixtures/project-real-waiting.json",
+  "canonical_repository": "example-org/example-pilot-b",
+  "states": {"portfolio": "WAITING", "portfolio_valid": true},
+  "verification": {"status": "CURRENT", "findings": []},
+  "workspace": {"access": "NOT_ACCESSIBLE"},
+  "current": "The real Pilot record as frozen by M4-B: WAITING, paused, READ_ONLY.",
+  "planning_fixture": true,
+  "note": "This file reproduces the real project state so the tests can prove the real Level-0 gate REFUSES it. It grants nothing."
+}

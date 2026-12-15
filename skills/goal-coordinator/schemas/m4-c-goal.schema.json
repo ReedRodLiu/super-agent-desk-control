@@ -1,0 +1,738 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://project-control.local/schemas/m4-c-goal.schema.json",
+  "title": "M4-C Goal Ledger and Plan Envelope",
+  "description": "Goal-level state only. Ticket truth stays in the DSH Store.",
+  "type": "object",
+  "required": [
+    "ledger_version",
+    "goal_id",
+    "state",
+    "goal",
+    "plan",
+    "tickets",
+    "order",
+    "envelope",
+    "bounds",
+    "events_head"
+  ],
+  "properties": {
+    "ledger_version": {
+      "const": 1
+    },
+    "goal_id": {
+      "type": "string",
+      "pattern": "^g-[0-9a-f]{16}$"
+    },
+    "state": {
+      "enum": [
+        "PLANNED",
+        "AUTHORIZED",
+        "RUNNING",
+        "TICKET_ACCEPTED",
+        "AWAITING_APPROVAL",
+        "REVIEW",
+        "COMPLETED",
+        "PAUSED",
+        "STOPPING",
+        "STOPPED",
+        "STOP_FAILED"
+      ]
+    },
+    "state_reason": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "state_since": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "updated_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "goal": {
+      "type": "object",
+      "required": [
+        "text",
+        "text_sha256",
+        "project_id",
+        "repository"
+      ],
+      "properties": {
+        "text": {
+          "type": "string",
+          "minLength": 1
+        },
+        "text_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "project_id": {
+          "type": "string"
+        },
+        "repository": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$"
+        },
+        "matt_skills_invoked": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": []
+        }
+      },
+      "additionalProperties": true
+    },
+    "admission": {
+      "type": "object",
+      "required": [
+        "mode",
+        "real_level0_verified"
+      ],
+      "properties": {
+        "mode": {
+          "enum": [
+            "fixture-admitted",
+            "real-act",
+            null
+          ]
+        },
+        "level": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "ok": {
+          "type": "boolean"
+        },
+        "reasons": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "evidence": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "provenance": {
+              "type": [
+                "object",
+                "null"
+              ]
+            },
+            "admission_sha256": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "authorization": {
+              "type": [
+                "object",
+                "null"
+              ]
+            },
+            "revocations_path": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "additionalProperties": true
+        },
+        "real_level0_verified": {
+          "const": false
+        },
+        "statement": {
+          "type": "string"
+        }
+      }
+    },
+    "plan": {
+      "type": "object",
+      "required": [
+        "sha256",
+        "execution_order",
+        "declaration_order",
+        "validation"
+      ],
+      "properties": {
+        "path": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "sha256": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "spec_sha256": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "execution_order": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 2
+        },
+        "declaration_order": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 2
+        },
+        "validation": {
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "control": {
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "boundary": {
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "contract_conflict": {
+          "type": [
+            "object",
+            "null"
+          ]
+        }
+      }
+    },
+    "tickets": {
+      "type": "object",
+      "maxProperties": 2,
+      "additionalProperties": {
+        "type": "object",
+        "required": [
+          "key",
+          "title",
+          "body_sha256",
+          "blocked_by",
+          "status",
+          "code_dependency"
+        ],
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "issue": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "title_sha256": {
+            "type": "string"
+          },
+          "body_sha256": {
+            "type": "string"
+          },
+          "blocked_by": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "files": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "status": {
+            "enum": [
+              "PLANNED",
+              "DISPATCHED",
+              "READY",
+              "ACCEPTED",
+              "FAILED",
+              "STOPPED"
+            ]
+          },
+          "ticket_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "ticket_short_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "pr": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "head_sha": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "merge_commit": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "code_dependency": {
+            "type": "object",
+            "required": [
+              "declared",
+              "verified"
+            ],
+            "properties": {
+              "declared": {
+                "type": "boolean"
+              },
+              "verified": {
+                "const": false
+              },
+              "note": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "order": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "maxItems": 2
+    },
+    "envelope": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "$ref": "#/$defs/envelope"
+    },
+    "approvals": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "bounds": {
+      "$ref": "#/$defs/bounds"
+    },
+    "counters": {
+      "type": "object"
+    },
+    "settings": {
+      "type": "object"
+    },
+    "predicates": {
+      "type": "object"
+    },
+    "accepts": {
+      "type": "object"
+    },
+    "goal_accept": {
+      "type": [
+        "object",
+        "null"
+      ]
+    },
+    "stop": {
+      "type": [
+        "object",
+        "null"
+      ]
+    },
+    "resume": {
+      "type": [
+        "object",
+        "null"
+      ]
+    },
+    "runner": {
+      "type": "object"
+    },
+    "events_head": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "events_count": {
+      "type": "integer"
+    }
+  },
+  "$defs": {
+    "bounds": {
+      "type": "object",
+      "required": [
+        "max_tickets",
+        "max_wall_clock_min",
+        "max_failures",
+        "max_retries",
+        "max_concurrent_writers",
+        "max_prs",
+        "approval_ttl_seconds",
+        "merge_method",
+        "actions"
+      ],
+      "properties": {
+        "max_tickets": {
+          "type": "integer",
+          "maximum": 2,
+          "minimum": 1
+        },
+        "max_wall_clock_min": {
+          "type": "integer",
+          "maximum": 120,
+          "minimum": 1
+        },
+        "max_failures": {
+          "type": "integer",
+          "maximum": 1,
+          "minimum": 0
+        },
+        "max_retries": {
+          "const": 0
+        },
+        "max_concurrent_writers": {
+          "const": 1
+        },
+        "max_prs": {
+          "type": "integer",
+          "maximum": 2
+        },
+        "per_ticket_deadline_min": {
+          "type": "integer",
+          "maximum": 45
+        },
+        "approval_ttl_seconds": {
+          "type": "integer",
+          "maximum": 900,
+          "minimum": 60
+        },
+        "dependency_semantics": {
+          "enum": [
+            "logical",
+            "structural"
+          ]
+        },
+        "merge_method": {
+          "enum": [
+            "merge-commit",
+            "none"
+          ]
+        },
+        "actions": {
+          "type": "object",
+          "required": [
+            "merge",
+            "memory_write",
+            "third_repo",
+            "third_issue",
+            "unattended"
+          ],
+          "properties": {
+            "issue_create": {
+              "type": "boolean"
+            },
+            "pr_create": {
+              "type": "boolean"
+            },
+            "branch_push": {
+              "type": "boolean"
+            },
+            "merge": {
+              "const": false
+            },
+            "memory_write": {
+              "const": false
+            },
+            "third_repo": {
+              "const": false
+            },
+            "third_issue": {
+              "const": false
+            },
+            "unattended": {
+              "const": false
+            }
+          }
+        }
+      }
+    },
+    "envelope": {
+      "type": "object",
+      "required": [
+        "envelope_version",
+        "goal_id",
+        "goal_text_sha256",
+        "repository",
+        "plan_sha256",
+        "execution_order",
+        "issues",
+        "bounds",
+        "operator",
+        "issued_at",
+        "expires_at",
+        "nonce",
+        "admission",
+        "merge_method",
+        "signature"
+      ],
+      "properties": {
+        "envelope_version": {
+          "const": 1
+        },
+        "goal_id": {
+          "type": "string"
+        },
+        "goal_text_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "project_id": {
+          "type": "string"
+        },
+        "repository": {
+          "type": "string"
+        },
+        "plan_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "spec_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "execution_order": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 2
+        },
+        "issues": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 2,
+          "items": {
+            "type": "object",
+            "required": [
+              "issue",
+              "ticket_key",
+              "title_sha256",
+              "body_sha256",
+              "blocked_by"
+            ],
+            "properties": {
+              "issue": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "ticket_key": {
+                "type": "string"
+              },
+              "title_sha256": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              },
+              "body_sha256": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              },
+              "blocked_by": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "files": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "bounds": {
+          "$ref": "#/$defs/bounds"
+        },
+        "operator": {
+          "type": "string"
+        },
+        "issued_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "expires_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "nonce": {
+          "type": "string",
+          "minLength": 16
+        },
+        "admission": {
+          "oneOf": [
+            {
+              "enum": [
+                "fixture-admitted",
+                "real-act"
+              ]
+            },
+            {
+              "type": "object",
+              "required": [
+                "mode",
+                "admission_sha256"
+              ],
+              "properties": {
+                "mode": {
+                  "enum": [
+                    "fixture-admitted",
+                    "real-act"
+                  ]
+                },
+                "admission_sha256": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{64}$"
+                }
+              },
+              "additionalProperties": false
+            }
+          ]
+        },
+        "dependency_semantics": {
+          "enum": [
+            "logical",
+            "structural"
+          ]
+        },
+        "merge_method": {
+          "enum": [
+            "merge-commit",
+            "none"
+          ]
+        },
+        "signature": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "reason_codes": {
+      "enum": [
+        "ADMISSION_DENIED",
+        "ALREADY_ACCEPTED",
+        "APPROVAL_EXPIRED",
+        "APPROVAL_INVALID",
+        "APPROVAL_MISSING",
+        "BASE_NOT_CURRENT",
+        "BOUNDS_EXCEEDED",
+        "CROSS_GOAL_LEDGER_REFUSED",
+        "DISPATCH_NOT_OBSERVED",
+        "DRIFT_ACK_REQUIRED",
+        "DUPLICATE_RISK",
+        "ENVELOPE_BOUNDS_DRIFT",
+        "ENVELOPE_EXPIRED",
+        "ENVELOPE_INVALID",
+        "EVIDENCE_FORGED",
+        "GATE_CONFLICT",
+        "GOAL_ACCEPT_REQUIRED",
+        "HUMAN_ONLY_COMMAND_REQUIRED",
+        "HUMAN_STOP",
+        "ILLEGAL_TRANSITION",
+        "ORPHAN_APPROVAL",
+        "ORPHAN_TICKET",
+        "PLAN_INVALID",
+        "PREDECESSOR_HEAD_CHANGED",
+        "PREDECESSOR_NOT_ACCEPTED",
+        "PREDECESSOR_NOT_MERGED",
+        "PREDECESSOR_PR_NOT_OPEN",
+        "PREDICATE_FAILED",
+        "REPLAY_APPROVAL",
+        "RUNNER_BUSY",
+        "RUNNER_DIED",
+        "SCOPE_VIOLATION",
+        "SECOND_REPOSITORY_REFUSED",
+        "SETTINGS_DRIFT",
+        "SIGNING_KEY_REACHABLE",
+        "STOP_FAILED",
+        "STRUCTURAL_CODE_DEPENDENCY_UNVERIFIED",
+        "THIRD_TICKET_REFUSED",
+        "TICKET_DEADLINE",
+        "TICKET_FAILED"
+      ]
+    },
+    "states": {
+      "enum": [
+        "PLANNED",
+        "AUTHORIZED",
+        "RUNNING",
+        "TICKET_ACCEPTED",
+        "AWAITING_APPROVAL",
+        "REVIEW",
+        "COMPLETED",
+        "PAUSED",
+        "STOPPING",
+        "STOPPED",
+        "STOP_FAILED"
+      ]
+    },
+    "transitions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "from",
+          "to",
+          "trigger",
+          "guard"
+        ]
+      }
+    }
+  }
+}

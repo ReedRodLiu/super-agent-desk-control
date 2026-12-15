@@ -1,0 +1,8 @@
+#!/bin/sh
+# Launcher for the Goal Coordinator CLI. Resolves the skill directory without relying on
+# the caller's working directory, and keeps read-only commands from writing bytecode caches
+# into the repository.
+set -eu
+SKILL_DIR=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd -P)
+PYTHONDONTWRITEBYTECODE=1 PYTHONPATH="$SKILL_DIR/scripts${PYTHONPATH:+:$PYTHONPATH}" \
+  exec python3 "$SKILL_DIR/scripts/goal.py" "$@"

@@ -1,0 +1,6 @@
+interface:
+  display_name: "Repo Relay"
+  short_description: "Manage repository relay state"
+  default_prompt: "Use $repo-relay to inspect or update repository relay state."
+policy:
+  allow_implicit_invocation: false

@@ -1,0 +1,90 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/ReedRodLiu/super-agent-desk-control/schemas/m4-b-coordination.schema.json",
+  "title": "M4-B cross-repository coordination plan",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version", "generated_at", "mode", "goal", "constraints",
+    "repositories", "cross_repo_dependencies", "execution_order",
+    "human_approvals", "refusals", "writes_performed", "tickets_created",
+    "workers_started", "ok", "notes"
+  ],
+  "properties": {
+    "schema_version": {"const": "0.1.0"},
+    "generated_at": {"type": "string", "minLength": 1},
+    "mode": {"const": "READ_ONLY_COORDINATION"},
+    "goal": {"type": "string"},
+    "constraints": {"type": "array", "items": {"type": "string"}},
+    "repositories": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": {
+        "type": "object",
+        "additionalProperties": true,
+        "required": [
+          "project_id", "repository", "portfolio_state", "verification",
+          "source_read", "read_allowed", "dispatch_allowed", "dispatch_reasons",
+          "facts", "blocked", "uncertain", "questions", "plan",
+          "plan_status", "execution_status"
+        ],
+        "properties": {
+          "project_id": {"type": "string"},
+          "repository": {"type": "string"},
+          "portfolio_state": {"type": ["string", "null"]},
+          "verification": {"type": ["string", "null"]},
+          "source_read": {"enum": ["FULL", "METADATA_ONLY"]},
+          "read_allowed": {"type": "boolean"},
+          "dispatch_allowed": {"const": false},
+          "dispatch_reasons": {"type": "array"},
+          "facts": {"type": "array"},
+          "blocked": {"type": "array"},
+          "uncertain": {"type": "array"},
+          "questions": {"type": "array"},
+          "plan": {"type": "object"},
+          "plan_status": {"enum": ["VALIDATED_DRAFT", "REFUSED"]},
+          "execution_status": {"const": "NOT_AUTHORIZED"}
+        }
+      }
+    },
+    "cross_repo_dependencies": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "from_project", "from_issue", "to_project", "to_issue",
+          "fact_id", "rationale"
+        ],
+        "properties": {
+          "from_project": {"type": "string"},
+          "from_issue": {"type": "string"},
+          "to_project": {"type": "string"},
+          "to_issue": {"type": "string"},
+          "fact_id": {"type": "string"},
+          "rationale": {"type": "string", "minLength": 1}
+        }
+      }
+    },
+    "execution_order": {"type": "array", "items": {"type": "string"}},
+    "human_approvals": {"type": "array", "items": {"type": "string"}},
+    "refusals": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["code", "detail"],
+        "properties": {
+          "code": {"type": "string"},
+          "detail": {"type": "string"},
+          "evidence": {"type": ["object", "null"]}
+        }
+      }
+    },
+    "writes_performed": {"const": false},
+    "tickets_created": {"const": 0},
+    "workers_started": {"const": 0},
+    "ok": {"type": "boolean"},
+    "notes": {"type": "array", "items": {"type": "string"}}
+  }
+}

@@ -1,0 +1,89 @@
+{
+  "plan_version": "m4a-plan-v1",
+  "goal": "In example-pilot-b, expose the existing temperature helper through a small CLI and add its tests.",
+  "project_id": "example-pilot-b",
+  "repository": "example-org/example-pilot-b",
+  "published": false,
+  "writes_performed": false,
+  "spec": {
+    "problem": "The fixture repository has a temperature helper (src/temperature.js) but no way to run it from a shell. A developer cannot convert a value without writing a script, so the helper is untested at its edges.",
+    "solution": "Add toFahrenheit(c) next to the existing toCelsius helper with tests, then add a small CLI (src/cli.js) that prints the conversion and a test for it.",
+    "user_stories": [
+      "As a developer I want to call toFahrenheit from the module so that conversions are covered by tests",
+      "As a developer I want a CLI that prints a Fahrenheit value so that I can check one number without a script"
+    ],
+    "implementation_decisions": "Keep both helpers pure and export them by name; the CLI parses argv[2] and prints one line. No new dependency, no build step, no network access.",
+    "testing_decisions": "node:test with assert. One case per helper plus the CLI's output line. Expected values come from the definition of the Fahrenheit scale, not from the implementation.",
+    "out_of_scope": "Rounding modes, locale formatting, a --json flag, unit conversion beyond Celsius, packaging, publishing.",
+    "further_notes": "The CLI imports the helper from src/temperature.js. That is the structural dependency this round does NOT verify (see C1-CONFLICT-1)."
+  },
+  "issues": [
+    {
+      "id": "c1-cli",
+      "title": "Add a CLI that prints a temperature conversion",
+      "what_to_build": "src/cli.js reads one Celsius value from argv, calls the module helper, and prints the Fahrenheit result on one line. test/cli.test.js asserts the exact output line.",
+      "acceptance_criteria": [
+        "node src/cli.js 100 prints a single line with 212",
+        "test/cli.test.js passes under node:test",
+        "src/cli.js imports the helper from src/temperature.js by name"
+      ],
+      "blocked_by": [
+        "c1-temp-convert"
+      ],
+      "spec_refs": [
+        "solution",
+        "implementation_decisions"
+      ],
+      "testing": [
+        "one node:test case asserting the printed line for 100 C",
+        "one node:test case asserting a non-integer input still prints one line"
+      ],
+      "source_refs": [
+        "readme"
+      ],
+      "dsh_ticket": {
+        "title": "Add a CLI that prints a temperature conversion",
+        "branch_template": "agent/{ticket_short_name}",
+        "branch_intent": "one branch per ticket, cut from main",
+        "worker": "one"
+      },
+      "files": [
+        "src/cli.js",
+        "test/cli.test.js"
+      ]
+    },
+    {
+      "id": "c1-temp-convert",
+      "title": "Add toFahrenheit to the temperature helper",
+      "what_to_build": "Add toFahrenheit(c) to src/temperature.js beside the existing toCelsius, exporting it by name, plus test/temperature.test.js covering 0, 100 and a negative value.",
+      "acceptance_criteria": [
+        "toFahrenheit(0) is 32 and toFahrenheit(100) is 212",
+        "test/temperature.test.js passes under node:test",
+        "toCelsius keeps working unchanged"
+      ],
+      "blocked_by": [],
+      "spec_refs": [
+        "solution",
+        "testing_decisions"
+      ],
+      "testing": [
+        "node:test cases for 0 C, 100 C and -40 C",
+        "a regression case for the existing toCelsius helper"
+      ],
+      "source_refs": [
+        "readme"
+      ],
+      "dsh_ticket": {
+        "title": "Add toFahrenheit to the temperature helper",
+        "branch_template": "agent/{ticket_short_name}",
+        "branch_intent": "one branch per ticket, cut from main",
+        "worker": "one"
+      },
+      "files": [
+        "src/temperature.js",
+        "test/temperature.test.js"
+      ]
+    }
+  ],
+  "dependency_semantics": "logical"
+}

@@ -1,0 +1,54 @@
+{
+  "version": 1,
+  "level": 0,
+  "mode": "READ_ONLY",
+  "description": "M4-B5 dual-repository serial validation scope. Two synthetic Super-agent test repositories, exactly and only these two. This policy authorizes reads for the preparation and offline coordination of M4-B5-A and the admission checks of M4-B5-B. It never authorizes a Git write, a GitHub write, a Ticket, a Worker, a merge, a memory write, or a third repository.",
+  "authorization": {
+    "reference": "M4-B5-A brief, 2026-11-06: two synthetic Super-agent test repositories, read-only coordination; write execution requires a separate per-phase human authorization",
+    "read_scope": "EXACTLY_THE_TWO_ENTRIES_BELOW",
+    "write_scope": "NONE",
+    "human_approval_required_for": [
+      "GitHub Issue or PR creation",
+      "DSH Ticket or write Worker execution",
+      "merge or push",
+      "adding a third repository",
+      "expanding a task across repositories",
+      "enabling a Local Operator Source or unpausing a Pilot",
+      "switching either repository from READ_ONLY to WRITE"
+    ],
+    "excluded_repositories": [
+      "example-org/example-business-app and every other business repository: this policy never makes them writable"
+    ]
+  },
+  "actions": {
+    "read": "allow",
+    "write": "deny",
+    "pr": "deny",
+    "merge": "deny",
+    "memory_write": "deny"
+  },
+  "entries": [
+    {
+      "project_id": "example-pilot",
+      "repository": "example-org/example-pilot",
+      "portfolio_source": "pilot-fixture",
+      "source_read": "FULL",
+      "sensitivity": "SYNTHETIC",
+      "purpose": "Repository A of the dual-repository serial validation. Synthetic content only; no real business data or credentials. Its own Pilot profile, store, spool, signature key and Ticket history are never shared with repository B. GitHub repository id 1444330074."
+    },
+    {
+      "project_id": "example-pilot-b",
+      "repository": "example-org/example-pilot-b",
+      "portfolio_source": "portfolio",
+      "source_read": "FULL",
+      "sensitivity": "SYNTHETIC",
+      "purpose": "Repository B of the dual-repository serial validation. Created by the operator on 2026-11-06; synthetic content only. Its own Pilot profile, stateDir, port, Local Operator identity, signature key, spool and Ticket history are independent of repository A. GitHub repository id 1447764943."
+    }
+  ],
+  "serial_execution": {
+    "shared_gate_domain": "/home/developer/.dsh/write-gate/m4-b-serial",
+    "note": "The shared domain is a mutex for one writer at a time across both repositories. It is NOT a shared Ticket, signature, Source, store or worktree.",
+    "phase_switch_condition": "Phase B may start only after Phase A's gate release is recorded in the shared domain's audit log and no background Worker or unrecovered lease remains.",
+    "phase_switch_must_not_be": "the creation of PR A"
+  }
+}
