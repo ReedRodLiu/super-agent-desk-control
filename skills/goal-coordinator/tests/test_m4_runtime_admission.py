@@ -389,16 +389,21 @@ class MeasuredShapeTests(unittest.TestCase):
     def test_a_corrupt_app_is_a_refusal_not_a_traceback(self) -> None:
         """F-6: `struct.error`/`JSONDecodeError` used to escape `GovernanceError`, skipping
         the STOP and leaving an armed Host armed."""
+        from goal_coordinator import environment_pins
+
         probe = pathlib.Path(tempfile.mkdtemp(prefix="m4-corrupt-")) / "App.app"
         self.addCleanup(shutil.rmtree, probe.parent, True)
         bindir = probe / "Contents/Resources/runtime/cli/bin"
         bindir.mkdir(parents=True, exist_ok=True)
         # A real launcher (so the CLI exists and we reach the asar), a real plist, and an
         # asar whose header is truncated garbage — the shape a killed acquire leaves.
-        shutil.copy2(Path("/Applications/DeepSeek Harness.app/Contents/Resources/runtime/cli/bin/dsh"),
-                     bindir / "dsh")
-        shutil.copy2(Path("/Applications/DeepSeek Harness.app/Contents/Info.plist"),
-                     probe / "Contents/Info.plist")
+        # The bytes come from the frozen acceptance copy (the installed App lost its
+        # app.asar to the Nov 22 purge); a machine with neither has no App to corrupt.
+        source = environment_pins.acceptance_copy()
+        if source is None:
+            self.skipTest("no App and no frozen acceptance copy on this machine")
+        shutil.copy2(source / "Contents/Resources/runtime/cli/bin/dsh", bindir / "dsh")
+        shutil.copy2(source / "Contents/Info.plist", probe / "Contents/Info.plist")
         (probe / "Contents/Resources/app.asar").write_bytes(b"garbage-not-an-asar-header")
         seen = runtime_admission.check({runtime_admission.BUNDLE_ENV: str(probe)})
         self.assertFalse(seen["ok"])
