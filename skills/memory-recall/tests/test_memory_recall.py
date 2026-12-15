@@ -99,7 +99,21 @@ class MemoryRecallTests(unittest.TestCase):
         for path in (self.bm, self.deja):
             path.chmod(path.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
         self.log = self.root / "calls.log"
-        self.env = mock.patch.dict(os.environ, {"FAKE_LOG": str(self.log)})
+        # The read paths resolve the vault through the real basic-memory config layout.
+        # Point BASIC_MEMORY_CONFIG_DIR at a fixture config so the assertions do not
+        # depend on ~/.basic-memory existing on the machine that runs the tests.
+        self.bm_home = self.root / "basic-memory-config"
+        self.bm_home.mkdir()
+        (self.bm_home / "config.json").write_text(json.dumps({
+            "projects": {
+                "proj/alpha": {"path": str(self.root / "vault-alpha")},
+                "reedrod-ai-memory": {"path": str(self.root / "vault-default")},
+            },
+        }), encoding="utf-8")
+        self.env = mock.patch.dict(os.environ, {
+            "FAKE_LOG": str(self.log),
+            "BASIC_MEMORY_CONFIG_DIR": str(self.bm_home),
+        })
         self.env.start()
 
     def tearDown(self) -> None:

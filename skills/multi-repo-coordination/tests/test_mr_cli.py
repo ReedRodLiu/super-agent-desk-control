@@ -9,6 +9,12 @@ import m4b_test_support as support
 from m4b_common import write_json
 from m4b_contract import execution_name
 
+try:
+    import jsonschema  # noqa: F401
+    HAVE_JSONSCHEMA = True
+except ImportError:
+    HAVE_JSONSCHEMA = False
+
 COORDINATE = support.Path(__file__).resolve().parents[1] / "scripts" / "coordination.py"
 
 
@@ -34,6 +40,7 @@ class CliTests(unittest.TestCase):
             capture_output=True, text=True,
         )
 
+    @unittest.skipUnless(HAVE_JSONSCHEMA, "the jsonschema module is not installed")
     def test_coordinate_cli_validates_and_writes_a_read_only_plan(self):
         out = self.root / "coordination.json"
         result = self._run(
@@ -49,6 +56,7 @@ class CliTests(unittest.TestCase):
         check = self._run("check", "--file", str(out), "--schema", "auto")
         self.assertEqual(check.returncode, 0, check.stdout)
 
+    @unittest.skipUnless(HAVE_JSONSCHEMA, "the jsonschema module is not installed")
     def test_snapshot_document_passes_its_schema(self):
         check = self._run("check", "--file", str(self.snapshots_path), "--schema", "auto")
         self.assertEqual(check.returncode, 0, check.stdout)

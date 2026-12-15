@@ -46,7 +46,7 @@ jobs:
           pnpm build
 
       - name: Install Python test dependencies
-        run: python3 -m pip install --upgrade pytest cryptography
+        run: python3 -m pip install --upgrade pytest cryptography jsonschema
 
       - name: Control-plane audit
         run: python3 scripts/audit-control-plane.py --root .

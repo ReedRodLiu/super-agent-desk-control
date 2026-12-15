@@ -77,7 +77,12 @@ def _sha(text: str) -> str:
 
 def load_catalog(root: str | Path | None = None) -> dict[str, Any]:
     """Read the local skill catalog without modifying it."""
-    skills_root = Path(root or DEFAULT_SKILLS_ROOT).expanduser()
+    if root is None:
+        # Test/support override for machines that carry no installed DSH catalog (CI, a
+        # fresh contributor checkout). Production always leaves MATT_SKILLS_ROOT unset
+        # and reads the operator's ~/.dsh/skills.
+        root = os.environ.get("MATT_SKILLS_ROOT") or DEFAULT_SKILLS_ROOT
+    skills_root = Path(root).expanduser()
     skills: list[dict[str, Any]] = []
     ignored: list[str] = []
     for skill_md in sorted(skills_root.glob("*/SKILL.md")):

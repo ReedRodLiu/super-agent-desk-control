@@ -13,6 +13,12 @@ import tempfile
 import unittest
 from pathlib import Path
 
+try:
+    import jsonschema  # noqa: F401
+    HAVE_JSONSCHEMA = True
+except ImportError:
+    HAVE_JSONSCHEMA = False
+
 
 HERE = Path(__file__).resolve()
 SKILL_ROOT = HERE.parents[1]
@@ -233,6 +239,7 @@ class PortfolioTests(unittest.TestCase):
         self.assertFalse(project["current"]["sync_valid"])
         self.assertIn("current_sync_unmapped", [finding["code"] for finding in project["verification"]["findings"]])
 
+    @unittest.skipUnless(HAVE_JSONSCHEMA, "the jsonschema module is not installed")
     def test_validate_accepts_good_snapshot(self) -> None:
         result = portfolio.validate_snapshot(self.fixture.snapshot())
         self.assertTrue(result["ok"], result["errors"])
