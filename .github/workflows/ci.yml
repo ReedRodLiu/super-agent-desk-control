@@ -34,6 +34,10 @@ jobs:
 
       - name: Set up pnpm
         uses: pnpm/action-setup@v4
+        with:
+          # The control plane has no package.json of its own; the engine beside it
+          # pins pnpm@11.7.0 via packageManager, so pin the same version here.
+          version: 11.7.0
 
       - name: Build the engine
         run: |
